@@ -1,66 +1,71 @@
-# Welcome to the IoT-Ralli-2016!
+# Welcome to the IOT-Rally-2016 wiki!
 
 ## 1. Interfaces
-### 1.1 Arduino Mega2560 - esp8266 serial bridge 
+### 1.1 json string format 
 
-Communication between esp8266 and Arduino is based on UART serial port.
-Arduino Mega Serial1 (pins D18-19) are connected to esp UART serial port (pins UTXD-URXD). The communication bridge is bidirectional.
-Arduino is sending json formated reports to the esp unit and receiving the json formated data feed for robot controlling purposes.    
-
-This sample code is powered by json string parser library by [Benoit Blanchon.](https://github.com/bblanchon/ArduinoJson)
-> `Json parser lib `    
-> `Copyright Benoit Blanchon 2014-2016, MIT License`      
-> `Arduino JSON library: https://github.com/bblanchon/ArduinoJson`       
-> `#include <ArduinoJson.h>`    
- 
+### Examples of json string formats and usage:    
 
 
-
-**Examples of json string formats and usage:**    
-
-**Sensors:**   
+**Uplink for sensor data:**  
 
 * DHT 11 sensor report:    
-`{"sensor":"temp_hum","time":"2000/1/1:4:28:32"}:[22.00,36.00]}`_-> e.g. 1st part of data is temperature 22°C and 2nd part humidity 36_   
+`{"sensor":"temp_hum","time","2000/1/1:4:28:32"},"data":[22.00,36.00]}`    
+_-> e.g. 1st part of data is temperature 22°C and 2nd part humidity 36_   
 
 * RFID sensor report:   
-`{"sensor":"rfid"}:["99178202247"]}`_-> e.g RFID card NUID number:_    
+`{"sensor":"rfid"},"data":[99178202247]}`    
+_-> e.g RFID card NUID number_    
 
 * Distance sensor report:   
-`{"sensor":"distance","time":"2000/1/1:4:28:32"}:[20]}`_-> e.g 20 cm distance has measured:_    
+`{"sensor":"distance","time":"2000/1/1:4:28:32","data":[20]}`    
+_-> e.g 20 cm distance has measured_    
 
 * Edge sensor report:   
-`{"sensor":"edge","time":"2000/1/1:4:28:32"}:[1,0]}`_-> e.g left sensor has hit the edge:_     
+`{"sensor":"edge","time":"2000/1/1:4:28:32","data":[1,0]}`   
+_-> e.g left sensor has hit the edge_     
 
-**Controlling:**  
+* ACC & Gyro sensor report:   
+`{"sensor":"acc_gyro","time","2000/1/1:4:28:32"},"data":[1,2,3,4,5,6]}`   
+_-> e.g. ax=1,ay=2,az=3,gx=4,gy=5,gz=6 [more info about mpu6050](http://www.i2cdevlib.com/devices/mpu6050#source)_    
 
+* Magneto (Compass) sensor report:   
+`{"sensor":"magneto","time","2000/1/1:4:28:32"},"data":[1,2,3]}`   
+_-> e.g. mx=1, my=2, mz=3 [more info about HMC5883L](https://www.adafruit.com/datasheets/HMC5883L_3-Axis_Digital_Compass_IC.pdf)_    
+
+
+**Downlink to control the device:**  
 
 * Controlling lights: _(note that pins 13-11 only supported)_    
-`{"command":"lights","data":[12,1,0]}`_-> e.g pin 12 is _on, not blinking:_    
-`{"command":"lights","data":[12,1,500]}`_-> e.g pin 12 is _on, blinking with 500 ms delay:_    
+`{"command":"lights","data":[12,1,0]}`   
+_-> e.g pin 12 is _on, not blinking:_    
+`{"command":"lights","data":[12,1,500]}`    
+_-> e.g pin 12 is _on, blinking with 500 ms delay:_    
 
-* Controlling mobility:    
-`{"command":"drive","mdata":[1,150,500]}`_-> e.g json format:_     
-_where course is forward, speed value is 150 and 500 ms driving period. The speed range 100 - 255 is recommended for this setup_    
+* Driving functionality:    
+_As an input value the relative definition of the used power range 0-100% which is converted to the corresponding PWM range 75-255. In theory the PWM range is 0-255. However in practice with this setup the operating range will be around 75-255 PWM. Formula: "PWM value to Motor driver" = "Min PWM" + (("Max PWM" - "Min PWM")/100))* Power%)   Driving direction can be defined by +/- values. Value (+) -> forward and Value(-) -> backward 
+Note that PWM operating range will be depending on several factors like capacity of batteries, overall system load, etc. And finally each of the droid setup is different. Each of the devices are unique and requires case-by-case fine tunings._
+   
+ `{"command":"drive","mdata":[100,100,500]}`_-> drive forward with 100% power:_     
+`{"command":"drive","mdata":[-100,-100,500]}`_-> drive backward with 100% power:_    
+`{"command":"drive","mdata":[100,-100,500]}`_-> turn right with 100% power:_    
+`{"command":"drive","mdata":[-100,100,500]}`_-> turn left with 100% power:_    
+`{"command":"drive","mdata":[0,0,]}`_-> full stop:_    
 
-* More examples for robot mobility controlling:    
-`{"command":"drive","mdata":[1,100,500]}`_-> drive forward:_     
-`{"command":"drive","mdata":[2,100,500]}`_-> drive backward:_    
-`{"command":"drive","mdata":[3,100,500]}`_-> turn right, direction forward:_    
-`{"command":"drive","mdata":[4,100,500]}`_-> turn left, direction forward:_    
-`{"command":"drive","mdata":[,,]}`_-> full stop:_    
-
-**JSON string format description:**    
+**JSON data format description:**    
 
 * Sensor data formats:    
 _DHT11 reports:_    
-`{"sensor":"temp_hum","time":"[format YYYY/M/D:H:M:S]"}:[<integer: temperature celcius>,<integer: humidity>]}` 
+`{"sensor":"temp_hum","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer: temperature celcius>,<integer: humidity>]}` 
 _RFID reports:_    
-`{"sensor":"rfid"}:["<string: DEC value>"]}`   
+`{"sensor":"rfid","data":["<string: DEC value>"]}`   
 _Edge reports:_     
-`{"sensor":"edge""time":"[format YYYY/M/D:H:M:S]"}:[<integer: left value 1/0>, <integer: right value 1/0>]}`  
+`{"sensor":"edge","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer: left value 1/0>, <integer: right value 1/0>]}`  
 _Distance reports:_     
-`{"sensor":"distance""time":"[format YYYY/M/D:H:M:S]"}:[<integer: distance in centimeters, max value 51 cm]}`   
+`{"sensor":"distance","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer: distance in centimeters, max value 51 cm]}`   
+_ACC_Gyro reports:_     
+`{"sensor":"acc_gyro","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer:ax,ay,az,gx,gy,gz]}`     
+_Magneto (Compass) reports:_     
+`{"sensor":"magneto","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer: mx,my,mz]}`     
 
 * Controlling formats:     
 _Controlling lights:_    
@@ -91,5 +96,5 @@ Examples:
 > as example: controlling lights, json string: `{"command":"lights","data":[12,1,0]}`    
 > the corresponding curl command:`#curl -i -X POST http://192.168.0.171/console/send?text=%7B%22command%22%3A%22lights%22%2Cdata%3A%5B12%2C1%2C0%5D%7D`   
  
-> as example: controlling motors, json string: `{"command":"drive","mdata":[1,150,500]}`    
-> the corresponding curl command:`#curl -i -X POST  http://192.168.0.171/console/send?text=%7B%22command%22%3A%22drive%22%2C%22mdata%22%3A%5B1%2C150%2C500%5D%7D`    
+> as example: controlling motors, json string: `{"command":"drive","mdata":[100,100,500]}`    
+> the corresponding curl command:`#curl -i -X POST  http://192.168.0.171/console/send?text=%7B%22command%22%3A%22drive%22%2C%22mdata%22%3A%5B100%2C100%2C500%5D%7D`    
