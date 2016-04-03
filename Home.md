@@ -55,7 +55,7 @@ Note that PWM operating range will be depending on several factors like capacity
 
 * Sensor data formats:    
 _DHT11 reports:_    
-`{"sensor":"temp_hum","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer: temperature celcius>,<integer: humidity>]}` 
+`{"sensor":"temp_hum","time":"[format YYYY/M/D:H:M:S]"},"data":[<integer: temperature celcius>,<integer: humidity>]}`   
 _RFID reports:_    
 `{"sensor":"rfid","data":["<string: DEC value>"]}`   
 _Edge reports:_     
